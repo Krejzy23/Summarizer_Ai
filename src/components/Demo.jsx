@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { copy, linkIcon, loader, tick } from '../assets';
 import { useLazyGetSummaryQuery } from '../services/article';
 
 const loadHistory = () => {
@@ -68,12 +67,9 @@ const Demo = () => {
   };
 
   return (
-    <section className='mt-16 w-full max-w-xl'>
-      {/* Search */}
-      <div className='flex flex-col w-full gap-2'>
-        <form className='relative flex justify-center items-center' onSubmit={handleSubmit}>
-          <img src={linkIcon} alt='' className='absolute left-0 my-2 ml-3 w-5' />
-
+    <section className='desk'>
+      <div>
+        <form className='url_form' onSubmit={handleSubmit}>
           <input
             type='url'
             aria-label='Article URL'
@@ -81,43 +77,27 @@ const Demo = () => {
             value={article.url}
             onChange={(e) => setArticle({ url: e.target.value, summary: '' })}
             required
-            className='url_input peer'
+            className='url_input'
           />
-
-          <button
-            type='submit'
-            aria-label='Summarize'
-            disabled={isFetching}
-            className='submit_btn peer-focus:border-gray-700 peer-focus:text-gray-700 disabled:opacity-40'
-          >
-            <span aria-hidden='true' className='text-lg'>&rarr;</span>
+          <button type='submit' className='btn' disabled={isFetching}>
+            Summarize
           </button>
         </form>
 
-        {/* History */}
-        <div className='flex flex-col gap-1 max-h-60 overflow-y-auto'>
+        <div className='history'>
           {allArticles.map((item) => (
-            <div key={item.url} className='link_card hover:border-gray-400'>
-              <button
-                type='button'
-                aria-label='Copy link'
-                className='copy_btn shrink-0'
-                onClick={() => handleCopy(item.url, item.url)}
-              >
-                <img src={copied === item.url ? tick : copy} alt='' className='w-[40%] h-[40%] object-contain' />
+            <div key={item.url} className={`history_row ${item.url === article.url ? 'active' : ''}`}>
+              <button type='button' className='history_link' title={item.url} onClick={() => handleSelect(item)}>
+                {item.url.replace(/^https?:\/\/(www\.)?/, '')}
+              </button>
+              <button type='button' className='icon_btn' onClick={() => handleCopy(item.url, item.url)}>
+                {copied === item.url ? 'Copied' : 'Copy'}
               </button>
               <button
                 type='button'
-                onClick={() => handleSelect(item)}
-                className='flex-1 min-w-0 text-left font-satoshi text-blue-700 font-medium text-sm truncate'
-              >
-                {item.url}
-              </button>
-              <button
-                type='button'
+                className='icon_btn'
                 aria-label='Remove from history'
                 onClick={() => updateHistory(allArticles.filter((a) => a.url !== item.url))}
-                className='px-1 text-gray-400 hover:text-red-600'
               >
                 &times;
               </button>
@@ -126,36 +106,27 @@ const Demo = () => {
         </div>
       </div>
 
-      {/* Result */}
-      <div className='my-10 flex justify-center items-center max-w-full'>
+      <article className='sheet' aria-live='polite'>
+        <div className='sheet_head'>
+          <h2 className='sheet_title'>Summary</h2>
+          {article.summary && !isFetching && (
+            <button type='button' className='btn' onClick={() => handleCopy(article.summary, 'summary')}>
+              {copied === 'summary' ? 'Copied' : 'Copy'}
+            </button>
+          )}
+        </div>
         {isFetching ? (
-          <img src={loader} alt='Loading' className='w-20 h-20 object-contain' />
+          <div className='skeleton' role='status' aria-label='Loading'>
+            {[100, 96, 88, 98, 60].map((w) => <span key={w} style={{ width: `${w}%` }} />)}
+          </div>
         ) : errorMessage ? (
-          <p role='alert' className='font-inter font-bold text-black text-center'>
-            Well, that wasn&apos;t supposed to happen....
-            <br />
-            <span className='font-satoshi font-normal text-gray-700'>{errorMessage}</span>
-          </p>
+          <p role='alert' className='error'>{errorMessage}</p>
+        ) : article.summary ? (
+          <p className='summary'>{article.summary}</p>
         ) : (
-          article.summary && (
-            <div className='flex flex-col gap-3 w-full'>
-              <div className='flex justify-between items-center'>
-                <h2 className='font-satoshi font-bold text-gray-600 text-xl'>
-                  Article <span className='blue_gradient'>Summary</span>
-                </h2>
-                <button type='button' className='black_btn' onClick={() => handleCopy(article.summary, 'summary')}>
-                  {copied === 'summary' ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <div className='summary_box'>
-                <p className='whitespace-pre-line font-inter font-medium text-sm leading-6 text-gray-700'>
-                  {article.summary}
-                </p>
-              </div>
-            </div>
-          )
+          <p className='empty'>Your summary will appear here.</p>
         )}
-      </div>
+      </article>
     </section>
   );
 };

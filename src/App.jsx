@@ -5,15 +5,10 @@ import '../src/App.css';
 
 const App = () => {
   return (
-    <main>
-      <div className='main'>
-        <div className='gradient' />
-      </div>
-
-      <div className='app'>
-        <Hero />
-        <Demo />
-      </div>
+    <main className='app'>
+      <div className='blobs' aria-hidden='true'><span /><span /><span /></div>
+      <Hero />
+      <Demo />
     </main>
   )
 }

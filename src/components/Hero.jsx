@@ -1,30 +1,24 @@
-import { logo } from "../assets";
+import { logo } from '../assets';
 
-const Hero = () => {
-  return (
-    <header className="w-full flex justify-center items-center flex-col">
-      <nav className="flex w-full justify-between items-center flex-row mb-10 pt-3">
-        <img src={logo} alt="sumz_logo" className="w-28 object-contain" />
-
-        <button
-          type="button"
-          onClick={() => window.open("https://github.com/Krejzy23")}
-          className="black_btn"
-        >
-          GitHub
-        </button>
-      </nav>
-
-      <h1 className="head_text">
-        Summarize Articles with <br className="max-md:hidden" />
-        <span className="orange_gradient">Google Gemini</span>
-      </h1>
-      <h2 className="desc">
-        Simplify your reading with Summize, an open-source article summarizer
-        that transforms lengthy articles into clear and concise summaries
-      </h2>
-    </header>
-  );
-};
+const Hero = () => (
+  <header>
+    <nav className='nav'>
+      <img src={logo} alt='Sumz' className='logo' />
+      <a href='https://github.com/Krejzy23/Summarizer_Ai' target='_blank' rel='noreferrer' className='github'>
+        <svg viewBox='0 0 16 16' width='18' height='18' fill='currentColor' aria-hidden='true'>
+          <path d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z' />
+        </svg>
+        GitHub
+      </a>
+    </nav>
+    <h1 className='head_text'>
+      Long article in.<br />
+      <span className='mark'>The point out.</span>
+    </h1>
+    <p className='desc'>
+      Sumz is an open-source summarizer powered by Google Gemini. Paste a link and get three short paragraphs.
+    </p>
+  </header>
+);
 
 export default Hero;
