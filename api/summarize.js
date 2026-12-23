@@ -1,9 +1,30 @@
+/* eslint-env node */
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+
+// Best-effort limit: the memory is per server instance and resets on cold start.
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS = 5;
+const hits = new Map();
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  if (hits.size > 1000) hits.clear();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= MAX_REQUESTS) return true;
+  hits.set(ip, [...recent, now]);
+  return false;
+}
 
 export default async function handler(req, res) {
   const { url } = req.query;
   if (typeof url !== 'string' || url.length > 2000 || !/^https?:\/\/\S+$/i.test(url)) {
     return res.status(400).json({ error: 'Invalid article URL.' });
+  }
+
+  const ip = req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || 'unknown';
+  if (isRateLimited(ip)) {
+    res.setHeader('Retry-After', '60');
+    return res.status(429).json({ error: 'Too many requests. Try again in a minute.' });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;

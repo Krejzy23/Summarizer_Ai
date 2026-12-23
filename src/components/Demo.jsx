@@ -1,135 +1,154 @@
-import React from "react";
+import { useState } from 'react';
 
-import { useState, useEffect } from "react";
+import { copy, linkIcon, loader, tick } from '../assets';
+import { useLazyGetSummaryQuery } from '../services/article';
 
-import { copy, linkIcon, loader, tick, Enter } from "../assets";
-import { useLazyGetSummaryQuery } from "../services/article";
+const loadHistory = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('articles'));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveHistory = (articles) => {
+  try {
+    localStorage.setItem('articles', JSON.stringify(articles));
+  } catch {
+    // storage can be full or blocked; the app works without it
+  }
+};
 
 const Demo = () => {
-  const [article, setArticle] = useState({
-    url: "",
-    summary: "",
-  });
-  const [allArticles, setAllArticles] = useState([]);
-  const [copied, setCopied] = useState("");
+  const [article, setArticle] = useState({ url: '', summary: '' });
+  const [allArticles, setAllArticles] = useState(loadHistory);
+  const [copied, setCopied] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const [getSummary, { error, isFetching }] = useLazyGetSummaryQuery();
+  const [getSummary, { isFetching }] = useLazyGetSummaryQuery();
 
-  useEffect(() => {
-    const articlesFromLocalStorage = JSON.parse(
-      localStorage.getItem("articles"),
-    );
-    if (articlesFromLocalStorage) {
-      setAllArticles(articlesFromLocalStorage);
-    }
-  }, []);
+  const updateHistory = (articles) => {
+    setAllArticles(articles);
+    saveHistory(articles);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isFetching) return;
 
-    const { data } = await getSummary({ articleUrl: article.url });
+    const url = article.url.trim();
+    setErrorMessage('');
+    setArticle({ url, summary: '' });
+
+    const { data, error } = await getSummary({ articleUrl: url });
 
     if (data?.summary) {
-      const newArticle = { ...article, summary: data.summary };
-      const updatedAllArticles = [newArticle, ...allArticles];
-
+      const newArticle = { url, summary: data.summary };
       setArticle(newArticle);
-      setAllArticles(updatedAllArticles);
-
-      localStorage.setItem("articles", JSON.stringify(updatedAllArticles));
+      updateHistory([newArticle, ...allArticles.filter((a) => a.url !== url)].slice(0, 20));
+    } else {
+      setErrorMessage(error?.data?.error || 'The server did not respond. Please try again.');
     }
   };
 
-  const handleCopy = (copyUrl) => {
-    setCopied(copyUrl);
-    navigator.clipboard.writeText(copyUrl);
-    setTimeout(() => setCopied(false), 3000);
+  const handleSelect = (item) => {
+    setErrorMessage('');
+    setArticle(item);
+  };
+
+  const handleCopy = async (text, id) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+      setTimeout(() => setCopied(''), 3000);
+    } catch {
+      setCopied('');
+    }
   };
 
   return (
-    <section className="mt_16 w-full max-w-xl ">
-      {/*Search*/}
-      <div className="flex flex-col w-full gap-2">
-        <form
-          className="relative flex justify-center items-center"
-          onSubmit={handleSubmit}
-        >
-          <img
-            src={linkIcon}
-            alt="link_icon"
-            className="absolute left-0 my-2 ml-3 w-5"
-          />
+    <section className='mt-16 w-full max-w-xl'>
+      {/* Search */}
+      <div className='flex flex-col w-full gap-2'>
+        <form className='relative flex justify-center items-center' onSubmit={handleSubmit}>
+          <img src={linkIcon} alt='' className='absolute left-0 my-2 ml-3 w-5' />
 
           <input
-            type="url"
-            placeholder="Enter a Url"
+            type='url'
+            aria-label='Article URL'
+            placeholder='Paste an article URL'
             value={article.url}
-            onChange={(e) =>
-              setArticle({
-                ...article,
-                url: e.target.value,
-              })
-            }
+            onChange={(e) => setArticle({ url: e.target.value, summary: '' })}
             required
-            className="url_input peer"
+            className='url_input peer'
           />
 
           <button
-            type="submit"
-            alt="submit_btn"
-            className="submit_btn peer-focus:border-gray-700 peer-focus:text-gray-700"
+            type='submit'
+            aria-label='Summarize'
+            disabled={isFetching}
+            className='submit_btn peer-focus:border-gray-700 peer-focus:text-gray-700 disabled:opacity-40'
           >
-            <img
-              src={Enter}
-              alt="icon_enter"
-              className="absolute right-0 mr-2 w-5"
-            />
+            <span aria-hidden='true' className='text-lg'>&rarr;</span>
           </button>
         </form>
 
-        {/* Browser URL history */}
-        <div className="flex flex-col gap-1 max-h-60 overflow-y-auto">
-          {allArticles.map((item, index) => (
-            <div
-              key={`link-${index}`}
-              onClick={() => setArticle(item)}
-              className="link_card"
-            >
-              <div className="copy_btn" onClick={() => handleCopy(item.url)}>
-                <img
-                  src={copied === item.url ? tick : copy}
-                  alt="copy_icon"
-                  className="w-[40%] h-[40%] object-contain"
-                />
-              </div>
-              <p className="flex-1 font-satoshi text-blue-700 font-medium text-sm truncate whitespace-pre-line">
+        {/* History */}
+        <div className='flex flex-col gap-1 max-h-60 overflow-y-auto'>
+          {allArticles.map((item) => (
+            <div key={item.url} className='link_card hover:border-gray-400'>
+              <button
+                type='button'
+                aria-label='Copy link'
+                className='copy_btn shrink-0'
+                onClick={() => handleCopy(item.url, item.url)}
+              >
+                <img src={copied === item.url ? tick : copy} alt='' className='w-[40%] h-[40%] object-contain' />
+              </button>
+              <button
+                type='button'
+                onClick={() => handleSelect(item)}
+                className='flex-1 min-w-0 text-left font-satoshi text-blue-700 font-medium text-sm truncate'
+              >
                 {item.url}
-              </p>
+              </button>
+              <button
+                type='button'
+                aria-label='Remove from history'
+                onClick={() => updateHistory(allArticles.filter((a) => a.url !== item.url))}
+                className='px-1 text-gray-400 hover:text-red-600'
+              >
+                &times;
+              </button>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Display below */}
-      <div className="my-10 flex justify-center items-center max-w-full">
+      {/* Result */}
+      <div className='my-10 flex justify-center items-center max-w-full'>
         {isFetching ? (
-          <img src={loader} alt="loader" className="w-25 h-25 object-contain" />
-        ) : error ? (
-          <p className="font-inter font-bold text-black text-center">
-            Well, that wasn't supposed to happen....
+          <img src={loader} alt='Loading' className='w-20 h-20 object-contain' />
+        ) : errorMessage ? (
+          <p role='alert' className='font-inter font-bold text-black text-center'>
+            Well, that wasn&apos;t supposed to happen....
             <br />
-            <span className="font-satoshi font-normal text-gray-700">
-              {error?.data?.error}
-            </span>
+            <span className='font-satoshi font-normal text-gray-700'>{errorMessage}</span>
           </p>
         ) : (
           article.summary && (
-            <div className="flex flex-col gap-3">
-              <h2 className="font-satoshi font-bold text-gray-600 text-xl">
-                Article <span className="blue_gradient">Summary</span>
-              </h2>
-              <div className="summary_box">
-                <p className="font-inter font-medium text-sm text-gray-700">
+            <div className='flex flex-col gap-3 w-full'>
+              <div className='flex justify-between items-center'>
+                <h2 className='font-satoshi font-bold text-gray-600 text-xl'>
+                  Article <span className='blue_gradient'>Summary</span>
+                </h2>
+                <button type='button' className='black_btn' onClick={() => handleCopy(article.summary, 'summary')}>
+                  {copied === 'summary' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <div className='summary_box'>
+                <p className='whitespace-pre-line font-inter font-medium text-sm leading-6 text-gray-700'>
                   {article.summary}
                 </p>
               </div>
